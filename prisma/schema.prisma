@@ -1,0 +1,172 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ─── AUTH ────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  role         Role      @default(ADMIN)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+enum Role {
+  ADMIN
+  SUPER_ADMIN
+}
+
+// ─── CATEGORIES ──────────────────────────────────────────────────────────────
+
+model Category {
+  id          String             @id @default(cuid())
+  name        String
+  slug        String             @unique
+  description String?
+  parentId    String?
+  parent      Category?          @relation("SubCategories", fields: [parentId], references: [id])
+  children    Category[]         @relation("SubCategories")
+  articles    ArticleCategory[]
+  books       BookCategory[]
+  fatawa      FatawaCategory[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([slug])
+  @@index([parentId])
+}
+
+// ─── ARTICLES ────────────────────────────────────────────────────────────────
+
+model Article {
+  id          String            @id @default(cuid())
+  title       String
+  slug        String            @unique
+  excerpt     String?
+  content     String            @db.Text
+  coverImage  String?
+  published   Boolean           @default(false)
+  publishedAt DateTime?
+  seoTitle    String?
+  seoDesc     String?
+  seoKeywords String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  categories  ArticleCategory[]
+
+  @@index([slug])
+  @@index([published, publishedAt])
+}
+
+model ArticleCategory {
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId  String
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+
+  @@id([articleId, categoryId])
+}
+
+// ─── FATAWA ──────────────────────────────────────────────────────────────────
+
+model Fatwa {
+  id          String           @id @default(cuid())
+  title       String
+  slug        String           @unique
+  question    String           @db.Text
+  answer      String           @db.Text
+  scholar     String?
+  published   Boolean          @default(false)
+  publishedAt DateTime?
+  seoTitle    String?
+  seoDesc     String?
+  seoKeywords String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  categories  FatawaCategory[]
+
+  @@index([slug])
+  @@index([published, publishedAt])
+}
+
+model FatawaCategory {
+  fatwa      Fatwa    @relation(fields: [fatwaId], references: [id], onDelete: Cascade)
+  fatwaId    String
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+
+  @@id([fatwaId, categoryId])
+}
+
+// ─── BOOKS ───────────────────────────────────────────────────────────────────
+
+model Book {
+  id          String         @id @default(cuid())
+  title       String
+  slug        String         @unique
+  author      String?
+  description String?        @db.Text
+  pdfUrl      String
+  coverImage  String?
+  published   Boolean        @default(false)
+  seoTitle    String?
+  seoDesc     String?
+  seoKeywords String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  categories  BookCategory[]
+
+  @@index([slug])
+  @@index([published])
+}
+
+model BookCategory {
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId     String
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+
+  @@id([bookId, categoryId])
+}
+
+// ─── BOOKSHOP ─────────────────────────────────────────────────────────────────
+
+model BookShopItem {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  author      String?
+  description String?  @db.Text
+  price       Decimal  @db.Decimal(10, 2)
+  coverImage  String?
+  inStock     Boolean  @default(true)
+  published   Boolean  @default(false)
+  seoTitle    String?
+  seoDesc     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([published, inStock])
+}
+
+// ─── Q&A ─────────────────────────────────────────────────────────────────────
+
+model QA {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @db.Text
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published])
+}
